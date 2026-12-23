@@ -1,0 +1,59 @@
+{
+  "name": "pi-serena-guard",
+  "version": "0.1.0",
+  "description": "Pi extension that routes operations on code served by Serena through Serena, failing open when Serena is not mounted.",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "serena",
+    "mcp",
+    "semantic-code"
+  ],
+  "homepage": "https://github.com/davalillo/pi-serena-guard#readme",
+  "bugs": {
+    "url": "https://github.com/davalillo/pi-serena-guard/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davalillo/pi-serena-guard.git"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./index.ts",
+  "files": [
+    "index.ts",
+    "src/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.11.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
