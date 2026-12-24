@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inPlaceEditTargets, movedTargets, removedTargets } from "../src/shell.ts";
+import { inPlaceEditTargets, movedTargets, readTargets, removedTargets } from "../src/shell.ts";
 
 test("inPlaceEditTargets finds unambiguous in-place edit forms", () => {
   assert.deepEqual(inPlaceEditTargets("sed -i 's/a/b/' src/app.ts"), ["src/app.ts"]);
@@ -33,4 +33,30 @@ test("removedTargets finds rm operands only", () => {
 test("movedTargets returns mv operands for both source and destination", () => {
   assert.deepEqual(movedTargets("mv a.ts b.ts"), ["a.ts", "b.ts"]);
   assert.deepEqual(movedTargets("git mv a.ts b.ts"), []);
+});
+
+test("readTargets finds unambiguous shell readers of a named file", () => {
+  assert.deepEqual(readTargets("cat src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("cat okf/PROJECT_STATUS.md okf/questions.md"), [
+    "okf/PROJECT_STATUS.md",
+    "okf/questions.md",
+  ]);
+  assert.deepEqual(readTargets("head -n 40 src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("tail -c 100 src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("sed -n '1,60p' okf/questions.md"), ["okf/questions.md"]);
+  assert.deepEqual(readTargets("sed -e '1,5p' src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("awk -F: '{print $1}' src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("nl -ba src/app.ts"), ["src/app.ts"]);
+  assert.deepEqual(readTargets("cat src/app.ts | grep app"), ["src/app.ts"]);
+});
+
+test("readTargets stays silent on writes, redirections and unreadable forms", () => {
+  assert.deepEqual(readTargets("sed -i 's/a/b/' src/app.ts"), []);
+  assert.deepEqual(readTargets("cat > src/app.ts <<'EOF'"), []);
+  assert.deepEqual(readTargets("cat <<'EOF'"), []);
+  assert.deepEqual(readTargets("cat src/app.ts > /tmp/copy.txt"), []);
+  assert.deepEqual(readTargets("echo 'cat src/app.ts'"), []);
+  assert.deepEqual(readTargets("grep -n app src/app.ts"), []);
+  assert.deepEqual(readTargets("cat"), []);
+  assert.deepEqual(readTargets("cat $(ls)"), []);
 });

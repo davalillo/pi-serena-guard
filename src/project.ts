@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, resolve, sep } from "node:path";
 
-import { extensionsForServer } from "./languages.ts";
+import { extensionsForServer, servesSymbols } from "./languages.ts";
 
 const PROJECT_CONFIG = ".serena/project.yml";
 
@@ -75,7 +75,7 @@ export function servedLanguage(filePath: string, cwd: string): string | undefine
     if (extension.length === 0) return undefined;
     const servers = projectServers(dirname(absolute));
     if (servers === undefined || servers.length === 0) return undefined;
-    return servers.find((server) => extensionsForServer(server)?.includes(extension) === true);
+    return servers.find((server) => servesSymbols(server) && extensionsForServer(server)?.includes(extension) === true);
   } catch {
     return undefined;
   }

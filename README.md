@@ -4,7 +4,9 @@ Pi extension that makes Serena the required path for operations on code its
 language servers serve.
 
 Status: **operation routing implemented (0.1.0)**, covered by `npm run check`
-(typecheck and 26 tests). Live verification in a Pi session is pending.
+(typecheck and 32 tests) and verified live in Pi sessions loaded with `pi -e`
+against a scratch typescript project: blocks for R1, R2 and R3, guidance for R4
+to R9, and silence for shell `grep` (X2).
 
 ## Purpose
 
@@ -18,11 +20,16 @@ gap:
 - block native `write`/`edit` on files whose extension belongs to a language
   server listed in the enclosing `.serena/project.yml`, and block `read` of
   those files until `initial_instructions` has run in the session;
+- leave languages with no symbol-editing surface (`markdown`, `json`, `yaml`,
+  `toml`, `html`, `css`, `sql`) native even when the project declares their
+  server;
 - inject a short session-start reminder (`initial_instructions` first) and
   track whether bootstrap happened;
+- guide shell readers of served code (`cat`, `head`, `tail`, `sed -n`, `awk`,
+  `nl`, `less`, `more`) back to symbol reads, without blocking them;
 - fail open: unknown languages, unreadable YAML, or unmounted Serena tools
   never block;
-- leave everything else (`.csproj`, `.slnx`, `.json`, `.sh`, ...) native.
+- leave everything else (`.csproj`, `.slnx`, `.md`, `.sh`, ...) native.
 
 Serena is mounted and owned by the user's Pi configuration, including a custom
 launcher for languages whose language server is not upstream. This package

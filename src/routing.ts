@@ -4,10 +4,10 @@
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { extensionsForServer } from "./languages.ts";
+import { servesSymbols } from "./languages.ts";
 import { isInside, projectServers, servedLanguage } from "./project.ts";
 import { isSerenaEditCall } from "./serena.ts";
-import { inPlaceEditTargets, movedTargets, removedTargets } from "./shell.ts";
+import { inPlaceEditTargets, movedTargets, readTargets, removedTargets } from "./shell.ts";
 
 export interface CallContext {
   cwd: string;
@@ -80,6 +80,10 @@ export function guidanceForResult(
     case "powershell": {
       const command = typeof input.command === "string" ? input.command : "";
       const parts = new Set<string>();
+      for (const token of readTargets(command)) {
+        const target = fileTarget(token, context.cwd);
+        if (target !== undefined) parts.add(readGuidance(target));
+      }
       for (const token of removedTargets(command)) {
         const target = fileTarget(token, context.cwd);
         if (target !== undefined) parts.add(rmGuidance(target));
@@ -113,7 +117,7 @@ function grepGuidance(input: Record<string, unknown>, cwd: string): string | und
   }
   if (!isDirectory) return undefined;
   const servers = projectServers(cwd) ?? [];
-  if (!servers.some((server) => extensionsForServer(server) !== undefined)) return undefined;
+  if (!servers.some(servesSymbols)) return undefined;
   return grepGuidanceText(rawPath === "." ? "this project" : rawPath);
 }
 
@@ -164,6 +168,10 @@ function rmGuidance(target: Target): string {
 
 function moveGuidance(target: Target): string {
   return `[pi-serena-guard] ${target.path} is served by Serena. For a symbol rename use s.lsp.rename_symbol rather than a shell rename.`;
+}
+
+function readGuidance(target: Target): string {
+  return `[pi-serena-guard] ${target.path} is served by Serena. Read it through Serena (s.lsp.get_symbols_overview, s.lsp.find_symbol with include_body) rather than with a shell reader.`;
 }
 
 function grepGuidanceText(scope: string): string {

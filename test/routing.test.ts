@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import registerPiSerena from "../src/index.ts";
 import { SERENA_TOOLS, TS_PROJECT, fakePi, makeProject, textOf, toolCall, toolResult } from "./fake-pi.ts";
 
-function setup(tools = SERENA_TOOLS) {
-  const root = makeProject(TS_PROJECT);
+function setup(tools = SERENA_TOOLS, files: Record<string, string> = TS_PROJECT) {
+  const root = makeProject(files);
   const fake = fakePi(tools);
   registerPiSerena(fake.api as never);
   const ctx = { cwd: root };
@@ -181,4 +181,47 @@ test("fails open when the project configuration is unreadable", () => {
   const fake = fakePi(SERENA_TOOLS);
   registerPiSerena(fake.api as never);
   assert.equal(fake.emit("tool_call", toolCall("edit", { path: "src/app.ts", edits: [] }), { cwd: root }), undefined);
+});
+
+test("a symbolless language stays native even when its server is declared", () => {
+  const { call, result } = setup(SERENA_TOOLS, {
+    ".serena/project.yml": "language_servers:\n- csharp\n- markdown\n",
+    "src/app.cs": "class A {}\n",
+    "docs/readme.md": "# demo\n",
+  });
+  assert.equal(call("write", { path: "docs/readme.md", content: "# x\n" }), undefined);
+  assert.equal(call("edit", { path: "docs/readme.md", edits: [] }), undefined);
+  assert.equal(call("read", { path: "docs/readme.md" }), undefined);
+  assert.equal(call("bash", { command: "cat > docs/readme.md <<'EOF'\n# x\nEOF" }), undefined);
+  assert.equal(call("bash", { command: "sed -i 's/a/b/' docs/readme.md" }), undefined);
+  assert.equal(result("read", { path: "docs/readme.md" }), undefined);
+  assert.equal(result("bash", { command: "rm docs/readme.md" }), undefined);
+  assert.equal(result("bash", { command: "mv docs/readme.md docs/other.md" }), undefined);
+  assert.equal(result("grep", { pattern: "demo", path: "docs/readme.md" }), undefined);
+
+  const blocked = call("edit", { path: "src/app.cs", edits: [] }) as { block?: boolean };
+  assert.equal(blocked.block, true);
+});
+
+test("grep stays silent when the project declares only symbolless servers", () => {
+  const { result } = setup(SERENA_TOOLS, {
+    ".serena/project.yml": "language_servers:\n- markdown\n- json\n",
+    "docs/readme.md": "# demo\n",
+    "config/app.json": "{}\n",
+  });
+  assert.equal(result("grep", { pattern: "demo" }), undefined);
+});
+
+test("R9 guides a shell reader of a served file without blocking, and stays silent otherwise", () => {
+  const { call, result } = setup();
+  assert.equal(call("bash", { command: "cat src/app.ts" }), undefined);
+  const guided = textOf(result("bash", { command: "cat src/app.ts" }));
+  assert.match(guided, /src\/app\.ts/);
+  assert.match(guided, /get_symbols_overview/);
+  assert.match(textOf(result("bash", { command: "sed -n '1,20p' src/app.ts" })), /find_symbol/);
+  assert.match(textOf(result("bash", { command: "head -n 5 src/app.ts | cat" })), /src\/app\.ts/);
+  assert.equal(result("bash", { command: "cat docs/notes.txt" }), undefined);
+  assert.equal(result("bash", { command: "cat src/readme.md" }), undefined);
+  assert.equal(result("bash", { command: "grep -n app src/app.ts" }), undefined);
+  assert.equal(result("bash", { command: "sed -i 's/a/b/' src/app.ts" }), undefined);
 });

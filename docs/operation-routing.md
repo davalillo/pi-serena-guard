@@ -17,7 +17,11 @@ this document.
   code and answers symbol-level questions. Native tools cover non-code files,
   configuration, documentation, and shell.
 - **Served file.** A file whose extension belongs to a language listed in
-  `language_servers` of the enclosing `.serena/project.yml`. A language whose
+  `language_servers` of the enclosing `.serena/project.yml`, except a language
+  with no symbol-editing surface (`css`, `html`, `json`, `markdown`, `sql`,
+  `toml`, `yaml`). Those files stay native even when the project declares their
+  server: their whole file is one text, so a native write is the cheapest
+  correct edit and the block would only force a detour. A language whose
   extensions the extension does not know, an unreadable `project.yml`, or an
   unmounted Serena all resolve to "not served" (fail open).
 
@@ -66,6 +70,7 @@ Levels:
 | R6 | `rm` of a served file from the shell | `safe_delete_symbol` for a symbol; file deletion stays allowed | Guide | tool is `bash` with `rm` naming a served path |
 | R7 | `grep` over served code | `find_symbol`, `find_referencing_symbols`, `find_implementations` | Guide | tool is `grep` and the search touches a served path; never blocks, since a literal-text search is indistinguishable from a symbol search |
 | R8 | shell rename over served code | `rename_symbol` | Guide | only unambiguous multi-file rename forms; otherwise no decision |
+| R9 | shell reader of a served file (`cat`, `head`, `tail`, `sed` without `-i`, `awk`, `nl`, `less`, `more`) | `get_symbols_overview`, `find_symbol` with body | Guide | tool is `bash` or `powershell`, a served path is an operand of a read-only reader; redirections, heredocs, command substitutions and in-place forms mean no decision |
 | X1 | `ls`, `find` | `list_dir`, `find_file` | Out | — |
 | X2 | generic `bash` | `shell` inside Serena | Out | — |
 | X3 | `todo`, `codemode`, `tool_search` | — | Out | — |
@@ -78,13 +83,17 @@ Levels:
   contract.
 - No enforcement of Gortex policy; that belongs to `pi-gortex`. A served-code
   `read` that Gortex localization asked for stays allowed once bootstrapped.
-- Non-served files, configuration, and documentation stay native.
+- Non-served files, configuration, and documentation stay native, including
+  the symbolless languages listed under **Served file**.
 
 ## Open items
 
-- The conservative shell patterns of R3 and R8 leave other in-place edit forms
-  unblocked. That escape is accepted at this level; the patterns are extended
-  only with unambiguous forms.
+- The conservative shell patterns of R3, R8 and R9 leave other in-place edit
+  forms and other readers unblocked. That escape is accepted at this level; the
+  patterns are extended only with unambiguous forms. R9 is a guide, never a
+  block: reading a served file through `cat` costs tokens but is a legitimate
+  command, and shell `grep` stays silent (X2) because a literal search cannot
+  be told apart from a symbol search.
 - R5 covers both Serena surfaces: the classic edit tools
   (`replace_symbol_body`, `insert_before_symbol`, `insert_after_symbol`,
   `replace_content`, `replace_in_files`) and `serena_repl`, since the REPL does

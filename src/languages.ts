@@ -45,10 +45,30 @@ export const LANGUAGE_EXTENSIONS: Record<string, readonly string[]> = {
   zig: [".zig"],
 };
 
+// Language server ids whose language has no symbol-editing surface: the file is
+// one text, so a native write is the cheapest correct edit. The guard leaves
+// these files native even when the project declares their server.
+export const SYMBOLLESS_SERVERS: ReadonlySet<string> = new Set([
+  "css",
+  "html",
+  "json",
+  "markdown",
+  "sql",
+  "toml",
+  "yaml",
+]);
+
 /** Extensions of a Serena language server id, or undefined for an unknown id. */
 export function extensionsForServer(server: string): readonly string[] | undefined {
   const exact = LANGUAGE_EXTENSIONS[server];
   if (exact !== undefined) return exact;
   const family = server.split("_")[0] ?? server;
   return LANGUAGE_EXTENSIONS[family];
+}
+
+/** Whether a Serena language server id is one the guard routes to Serena. */
+export function servesSymbols(server: string): boolean {
+  const family = server.split("_")[0] ?? server;
+  if (SYMBOLLESS_SERVERS.has(server) || SYMBOLLESS_SERVERS.has(family)) return false;
+  return extensionsForServer(server) !== undefined;
 }

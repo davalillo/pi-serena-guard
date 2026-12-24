@@ -72,3 +72,37 @@ test("servedLanguage fails open on unreadable or unknown configuration", () => {
   assert.equal(servedLanguage("src/app.ts", join(root, "unknown")), undefined);
   assert.equal(servedLanguage("src/app.ts", join(root, "noconfig")), undefined);
 });
+
+test("servedLanguage leaves languages without a symbol-editing surface native", () => {
+  const root = makeProject({
+    ".serena/project.yml": [
+      "language_servers:",
+      "- css",
+      "- html",
+      "- json",
+      "- markdown",
+      "- sql",
+      "- toml",
+      "- yaml",
+      "- markdown_marksman",
+      "- typescript",
+      "",
+    ].join("\n"),
+    "docs/readme.md": "# demo\n",
+    "config/app.json": "{}",
+    "config/app.yaml": "a: 1\n",
+    "config/app.toml": "a = 1\n",
+    "web/index.html": "<p>x</p>\n",
+    "web/app.css": "a{}\n",
+    "db/schema.sql": "select 1;\n",
+    "src/app.ts": "x",
+  });
+  assert.equal(servedLanguage("docs/readme.md", root), undefined);
+  assert.equal(servedLanguage("config/app.json", root), undefined);
+  assert.equal(servedLanguage("config/app.yaml", root), undefined);
+  assert.equal(servedLanguage("config/app.toml", root), undefined);
+  assert.equal(servedLanguage("web/index.html", root), undefined);
+  assert.equal(servedLanguage("web/app.css", root), undefined);
+  assert.equal(servedLanguage("db/schema.sql", root), undefined);
+  assert.equal(servedLanguage("src/app.ts", root), "typescript");
+});

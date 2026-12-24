@@ -99,6 +99,63 @@ function operandsOf(command: string, name: string): string[] {
   return targets;
 }
 
+// Option tokens that consume the next token as their value, per reader command.
+const READER_VALUE_OPTIONS: Record<string, ReadonlySet<string>> = {
+  awk: new Set(["-F", "-v", "-f"]),
+  cat: new Set(),
+  head: new Set(["-c", "-n"]),
+  less: new Set(["-b", "-h", "-j", "-o", "-p", "-x", "-y", "-z"]),
+  more: new Set(["-n"]),
+  nl: new Set(["-b", "-d", "-f", "-h", "-i", "-l", "-n", "-s", "-v", "-w"]),
+  sed: new Set(["-e", "-f"]),
+  tail: new Set(["-c", "-n"]),
+};
+
+// Readers whose first operand is a script rather than a file.
+const SCRIPT_READERS = new Set(["awk", "sed"]);
+
+/**
+ * Files an unambiguous read-only shell reader names. Redirections, heredocs,
+ * command substitutions and in-place edits yield nothing: the guard never
+ * reads a command line on a guess.
+ */
+export function readTargets(command: string): string[] {
+  const targets: string[] = [];
+  for (const tokens of splitSegments(command)) {
+    const name = commandName(tokens[0] ?? "");
+    const valueOptions = READER_VALUE_OPTIONS[name];
+    if (valueOptions === undefined) continue;
+    const args = tokens.slice(1);
+    if (args.some((arg) => /[<>`]/.test(arg) || arg.includes("$("))) continue;
+    if (name === "sed" && args.some((arg) => /^-[a-zA-Z]*i/.test(arg) || arg.startsWith("--in-place"))) continue;
+    const files: string[] = [];
+    let scriptSeen = !SCRIPT_READERS.has(name);
+    let index = 0;
+    while (index < args.length) {
+      const arg = args[index] ?? "";
+      if (arg === "--") {
+        files.push(...args.slice(index + 1));
+        break;
+      }
+      if (arg.startsWith("-") && arg !== "-") {
+        if (valueOptions.has(arg)) index += 1;
+        if (SCRIPT_READERS.has(name) && (arg === "-e" || arg === "-f")) scriptSeen = true;
+        index += 1;
+        continue;
+      }
+      if (!scriptSeen) {
+        scriptSeen = true;
+        index += 1;
+        continue;
+      }
+      files.push(arg);
+      index += 1;
+    }
+    targets.push(...files);
+  }
+  return targets;
+}
+
 function commandName(token: string): string {
   const slash = token.lastIndexOf("/");
   return slash === -1 ? token : token.slice(slash + 1);
