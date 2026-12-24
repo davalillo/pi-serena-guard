@@ -1,4 +1,4 @@
-// pi-serena — Pi extension entry point.
+// pi-serena-guard — Pi extension entry point.
 //
 // Makes Serena the path for operations on code its language servers serve;
 // docs/operation-routing.md is the routing matrix this extension implements.

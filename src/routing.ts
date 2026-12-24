@@ -130,7 +130,7 @@ function bootstrapTool(namespace: string): string {
 
 function editBlocked(target: Target, toolName: string, namespace: string): string {
   return [
-    `[pi-serena] ${target.path} is served by Serena (${target.language}); native ${toolName} is blocked.`,
+    `[pi-serena-guard] ${target.path} is served by Serena (${target.language}); native ${toolName} is blocked.`,
     `Call ${bootstrapTool(namespace)} once per session, then edit the file through Serena:`,
     "s.edit.replace_content (targeted change), s.edit.replace_symbol_body (whole symbol),",
     "s.edit.insert_before_symbol / s.edit.insert_after_symbol, s.fs.create_text_file (new file).",
@@ -140,32 +140,32 @@ function editBlocked(target: Target, toolName: string, namespace: string): strin
 
 function readBlocked(target: Target, namespace: string): string {
   return [
-    "[pi-serena] Serena is mounted, but this session has not run initial_instructions yet.",
+    "[pi-serena-guard] Serena is mounted, but this session has not run initial_instructions yet.",
     `Call ${bootstrapTool(namespace)} first, then read ${target.path} through Serena`,
     "(s.lsp.get_symbols_overview, s.lsp.find_symbol with include_body).",
   ].join("\n");
 }
 
 function shellEditBlocked(target: Target): string {
-  return `[pi-serena] ${target.path} is served by Serena; edit served code through Serena (s.edit.*), not with an in-place shell command.`;
+  return `[pi-serena-guard] ${target.path} is served by Serena; edit served code through Serena (s.edit.*), not with an in-place shell command.`;
 }
 
 function wholeReadGuidance(target: Target): string {
-  return `[pi-serena] ${target.path} is served by Serena. Prefer symbol reads (s.lsp.get_symbols_overview, s.lsp.find_symbol with include_body) over a whole-file read.`;
+  return `[pi-serena-guard] ${target.path} is served by Serena. Prefer symbol reads (s.lsp.get_symbols_overview, s.lsp.find_symbol with include_body) over a whole-file read.`;
 }
 
 function diagnosticsGuidance(): string {
-  return "[pi-serena] After editing served code through Serena, check the change with s.lsp.get_diagnostics_for_file.";
+  return "[pi-serena-guard] After editing served code through Serena, check the change with s.lsp.get_diagnostics_for_file.";
 }
 
 function rmGuidance(target: Target): string {
-  return `[pi-serena] ${target.path} is served by Serena. To remove a symbol rather than a file, use s.lsp.safe_delete_symbol so references are handled.`;
+  return `[pi-serena-guard] ${target.path} is served by Serena. To remove a symbol rather than a file, use s.lsp.safe_delete_symbol so references are handled.`;
 }
 
 function moveGuidance(target: Target): string {
-  return `[pi-serena] ${target.path} is served by Serena. For a symbol rename use s.lsp.rename_symbol rather than a shell rename.`;
+  return `[pi-serena-guard] ${target.path} is served by Serena. For a symbol rename use s.lsp.rename_symbol rather than a shell rename.`;
 }
 
 function grepGuidanceText(scope: string): string {
-  return `[pi-serena] Serena serves ${scope}. For symbol definitions, references and implementations use s.lsp.find_symbol, s.lsp.find_referencing_symbols, s.lsp.find_implementations.`;
+  return `[pi-serena-guard] Serena serves ${scope}. For symbol definitions, references and implementations use s.lsp.find_symbol, s.lsp.find_referencing_symbols, s.lsp.find_implementations.`;
 }

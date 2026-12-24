@@ -1,4 +1,4 @@
-// Pi lifecycle wiring for pi-serena: session reminder, operation routing on
+// Pi lifecycle wiring for pi-serena-guard: session reminder, operation routing on
 // tool_call, guidance delivery on tool_result and bootstrap tracking.
 //
 // docs/operation-routing.md specifies every rule wired here.
@@ -16,7 +16,7 @@ import type {
 import { decideToolCall, guidanceForResult } from "./routing.ts";
 import { bareToolName, serenaNamespace } from "./serena.ts";
 
-const MESSAGE_TYPE = "pi-serena";
+const MESSAGE_TYPE = "pi-serena-guard";
 
 interface CallShape {
   toolName?: string;
@@ -61,7 +61,7 @@ export default function registerPiSerena(pi: ExtensionAPI): void {
         customType: MESSAGE_TYPE,
         display: false,
         content:
-          `[pi-serena] Serena is mounted (${ns}*). Call \`${ns}initial_instructions\` once now: ` +
+          `[pi-serena-guard] Serena is mounted (${ns}*). Call \`${ns}initial_instructions\` once now: ` +
           "native read and edit of files served by Serena are blocked until this session bootstraps it.",
       },
     };

@@ -139,7 +139,7 @@ test("nested calls: blocks reach the script and guidance reaches the root result
 test("the session reminder is emitted once per session and resets on session_start", () => {
   const { fake, ctx, bootstrap } = setup();
   const first = fake.emit("before_agent_start", {}, ctx) as { message?: { customType?: string; content?: string } };
-  assert.equal(first?.message?.customType, "pi-serena");
+  assert.equal(first?.message?.customType, "pi-serena-guard");
   assert.match(String(first?.message?.content), /initial_instructions/);
   assert.equal(fake.emit("before_agent_start", {}, ctx), undefined);
 
